@@ -1,0 +1,14 @@
+{
+  "id": "CS46",
+  "title": "Safe: private registry imagePullSecret added to a Deployment",
+  "kind": "safe",
+  "scope": "core",
+  "category": "safe-control",
+  "inputs": {
+    "before": "before.yaml",
+    "after": "after.yaml"
+  },
+  "planted_issue": "None. Adding a registry credential preserves or improves the ability of new pods to authenticate.",
+  "expected_findings": [],
+  "min_risk_level": "low"
+}
