@@ -1558,3 +1558,52 @@ class TestPullPolicyAndDnsOverrides(unittest.TestCase):
         same = self._with({"dnsConfig": {"nameservers": ["10.96.0.10"]}})
         _, _, found = rules([before], [same])
         self.assertEqual(found, set())
+
+
+class TestImagePullSecrets(unittest.TestCase):
+    def _with(self, entries):
+        d = deployment()
+        d["spec"]["template"]["spec"]["imagePullSecrets"] = entries
+        return d
+
+    def test_image_pull_secret_removal_flagged_medium(self):
+        before = self._with([{"name": "private-registry"}])
+        after = self._with([])
+        findings, _, found = rules([before], [after])
+        self.assertIn("image-pull-secret-removed", found)
+        finding = next(
+            item for item in findings.items
+            if item["rule"] == "image-pull-secret-removed"
+        )
+        self.assertEqual(finding["severity"], "medium")
+        self.assertIn("private-registry", finding["evidence"])
+        self.assertIn("->", finding["evidence"])
+
+    def test_partial_removal_flags_only_removed_secret(self):
+        before = self._with([
+            {"name": "registry-a"},
+            {"name": "registry-b"},
+        ])
+        after = self._with([{"name": "registry-b"}])
+        findings, _, found = rules([before], [after])
+        self.assertIn("image-pull-secret-removed", found)
+        finding = next(
+            item for item in findings.items
+            if item["rule"] == "image-pull-secret-removed"
+        )
+        self.assertIn("registry-a", finding["evidence"])
+        self.assertNotIn("registry-b (removed)", finding["evidence"])
+
+    def test_added_unchanged_and_empty_lists_are_clean(self):
+        cases = (
+            (self._with([]), self._with([{"name": "private-registry"}])),
+            (
+                self._with([{"name": "private-registry"}]),
+                self._with([{"name": "private-registry"}]),
+            ),
+            (deployment(), deployment()),
+        )
+        for before, after in cases:
+            with self.subTest(before=before, after=after):
+                _, _, found = rules([before], [after])
+                self.assertNotIn("image-pull-secret-removed", found)
