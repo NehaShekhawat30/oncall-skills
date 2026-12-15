@@ -50,6 +50,7 @@ one level — several mediums landing together is not a medium change.
 | `image-latest-or-untagged` | high | Unpinned images mean nodes run different builds at different times, and rollback cannot name what was running. Public postmortems repeat this one. |
 | `image-repo-change` | medium | A new repository is a new artifact with new provenance, not a version bump. |
 | `image-change` | low | The normal, healthy case: a pinned tag bump. Still recorded so the report names from/to. |
+| `image-pull-secret-removed` | medium | Removing a pod-level registry credential leaves existing pods running but can make the next rollout, node drain, or scale-up fail with `ImagePullBackOff`. |
 | `image-pull-policy-weakened` | medium | `imagePullPolicy` weakened (Always -> IfNotPresent/Never, IfNotPresent -> Never; unset counts as the Kubernetes default for the tag): nodes keep running a stale cached image while the rollout reports success. Strengthening, and weakening to IfNotPresent on a digest-pinned image, stay clean. |
 | `container-command-change` | medium | Entrypoint/flag changes fail at start, or start without the flags that set ports and config paths. |
 | `resource-limits-removed` | high | One pod's leak becomes the node's OOM kill, taking neighbours with it. |
