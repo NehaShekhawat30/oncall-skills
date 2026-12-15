@@ -1110,6 +1110,39 @@ def _check_security_context(F, b, a, label, name, pod_sc=None):
     )
 
 
+    # Registry credentials are needed by newly created pods. Removing a
+    # pull secret does not stop existing pods, but the next rollout, node
+    # drain, or scale-up can leave replacements in ImagePullBackOff.
+    b_pull_secrets = {
+        entry.get("name")
+        for entry in bps.get("imagePullSecrets") or []
+        if isinstance(entry, dict) and entry.get("name")
+    }
+    a_pull_secrets = {
+        entry.get("name")
+        for entry in aps.get("imagePullSecrets") or []
+        if isinstance(entry, dict) and entry.get("name")
+    }
+    removed_pull_secrets = sorted(b_pull_secrets - a_pull_secrets)
+    if removed_pull_secrets:
+        F.add(
+            "image-pull-secret-removed",
+            "medium",
+            label,
+            "%s imagePullSecrets: %s -> %s (removed: %s)"
+            % (
+                label,
+                sorted(b_pull_secrets),
+                sorted(a_pull_secrets),
+                removed_pull_secrets,
+            ),
+            "New pods may no longer authenticate to a private registry. "
+            "Existing pods keep running, so the failure can surface later "
+            "during a rollout, node drain, or scale-up as ImagePullBackOff.",
+            "Keep the required registry pull secret on the pod spec, or "
+            "verify an equivalent credential is available to every node "
+            "and workload before removing it.",
+        )
 def _check_pod_spec(F, before, after, label):
     bps, aps = pod_spec(before), pod_spec(after)
     if not bps and not aps:
