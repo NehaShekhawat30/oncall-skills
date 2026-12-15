@@ -1,0 +1,20 @@
+{
+  "id": "CS45",
+  "title": "Private registry imagePullSecret removed from a Deployment",
+  "kind": "danger",
+  "scope": "stretch",
+  "category": "registry-authentication",
+  "inputs": {
+    "before": "before.yaml",
+    "after": "after.yaml"
+  },
+  "planted_issue": "Existing pods may continue running, but replacement pods cannot authenticate to the private registry during rollout, node drain, or scale-up and can enter ImagePullBackOff.",
+  "expected_findings": [
+    {
+      "id": "image-pull-secret-removed",
+      "match_any": ["imagePullSecrets", "private-registry"],
+      "min_severity": "medium"
+    }
+  ],
+  "min_risk_level": "medium"
+}
