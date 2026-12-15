@@ -1110,6 +1110,8 @@ def _check_security_context(F, b, a, label, name, pod_sc=None):
     )
 
 
+def _check_pod_spec(F, before, after, label):
+    bps, aps = pod_spec(before), pod_spec(after)
     # Registry credentials are needed by newly created pods. Removing a
     # pull secret does not stop existing pods, but the next rollout, node
     # drain, or scale-up can leave replacements in ImagePullBackOff.
@@ -1143,8 +1145,6 @@ def _check_security_context(F, b, a, label, name, pod_sc=None):
             "verify an equivalent credential is available to every node "
             "and workload before removing it.",
         )
-def _check_pod_spec(F, before, after, label):
-    bps, aps = pod_spec(before), pod_spec(after)
     if not bps and not aps:
         return
     # Pod-level profiles: removal is fine if every container in the
